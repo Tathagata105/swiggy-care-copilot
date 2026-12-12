@@ -1,6 +1,7 @@
 .venv/
 work/.venv/
 work/
+outputs/
 __pycache__/
 *.py[cod]
 data/processed/*.tmp
