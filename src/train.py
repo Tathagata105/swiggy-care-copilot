@@ -27,7 +27,7 @@ def train_models(path="data/processed/orders_model.csv"):
         scores=cross_val_score(m,Xtr,ytr,cv=cv,scoring="roc_auc",n_jobs=-1); m.fit(Xtr,ytr)
         p=m.predict_proba(Xte)[:,1]; results[name]={"cv_auc_mean":float(scores.mean()),"cv_auc_std":float(scores.std()),"train_auc":float(roc_auc_score(ytr,m.predict_proba(Xtr)[:,1])),"test_auc":float(roc_auc_score(yte,p)),"precision":float(precision_score(yte,p>=.5,zero_division=0)),"recall":float(recall_score(yte,p>=.5,zero_division=0)),"f1":float(f1_score(yte,p>=.5,zero_division=0)),"confusion_matrix":confusion_matrix(yte,p>=.5).tolist()}
         fitted[name]=m; bundles[name]={"model":m,"columns":list(X.columns)}
-        joblib.dump(bundles[name],f"models/{name}.pkl")
+        joblib.dump(bundles[name],f"models/{name}.pkl",compress=3)
     # Tune RF (3×3 grid) and XGBoost (10 fixed random draws); optimize ROC AUC.
     rf_grid=GridSearchCV(RandomForestClassifier(class_weight="balanced",oob_score=True,n_jobs=-1,random_state=42),{"n_estimators":[200,300,400],"max_depth":[None,8,14]},scoring="roc_auc",cv=cv,n_jobs=-1).fit(Xtr,ytr)
     xgb_base=XGBClassifier(eval_metric="logloss",random_state=42,n_jobs=-1)
@@ -39,7 +39,7 @@ def train_models(path="data/processed/orders_model.csv"):
         bundles[n]={"model":m,"columns":list(X.columns)}
     champion=max(tuned,key=lambda n:results[n]["cv_auc_mean"])
     baseline=max(fitted,key=lambda n:results[n]["cv_auc_mean"])
-    joblib.dump(bundles[baseline],"models/model_v1.pkl"); joblib.dump(bundles[champion],"models/model_v2.pkl")
+    joblib.dump(bundles[baseline],"models/model_v1.pkl",compress=3); joblib.dump(bundles[champion],"models/model_v2.pkl",compress=3)
     results["champion"]=champion; results["baseline_v1"]=baseline
     prob=tuned[champion].predict_proba(Xte)[:,1]; threshold_rows=[]
     for t in [.2,.3,.4,.5]:

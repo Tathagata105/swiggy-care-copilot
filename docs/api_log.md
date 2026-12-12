@@ -1,12 +1,14 @@
 # Part F — API logs and prediction timing
 
-Server command: `work\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000`
+Interactive server command: `work\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000`
+
+The request timings below are measured against the FastAPI application through its in-process ASGI TestClient, so the report is reproducible without a separate server process. They include route execution but not a network hop.
 
 Health response: `{"status": "ok", "model_version": "v2"}`
 
 ## POST /predict-risk
 
-HTTP 200 — 1512.55 ms
+HTTP 200 — 311.78 ms
 Request:
 ```json
 {
@@ -30,7 +32,7 @@ Request:
   "customer_tenure_days": 654,
   "orders_last_90d": 4,
   "avg_order_value_inr": 766,
-  "is_high_value_order": true
+  "is_high_value_order": 1
 }
 ```
 Response:
@@ -43,7 +45,7 @@ Response:
 }
 ```
 
-HTTP 200 — 58.78 ms
+HTTP 200 — 33.85 ms
 Request:
 ```json
 {
@@ -67,7 +69,7 @@ Request:
   "customer_tenure_days": 633,
   "orders_last_90d": 21,
   "avg_order_value_inr": 337,
-  "is_high_value_order": false
+  "is_high_value_order": 0
 }
 ```
 Response:
@@ -80,7 +82,7 @@ Response:
 }
 ```
 
-HTTP 422 — 19.95 ms
+HTTP 422 — 4.02 ms
 Request:
 ```json
 {
@@ -295,7 +297,7 @@ Response:
 
 ## POST /triage
 
-HTTP 200 — 26.06 ms
+HTTP 200 — 9.35 ms
 Request:
 ```json
 {
@@ -310,7 +312,7 @@ Response:
 }
 ```
 
-HTTP 200 — 22.68 ms
+HTTP 200 — 5.02 ms
 Request:
 ```json
 {
@@ -325,7 +327,7 @@ Response:
 }
 ```
 
-HTTP 422 — 19.98 ms
+HTTP 422 — 4.33 ms
 Request:
 ```json
 {
@@ -341,7 +343,7 @@ Response:
 
 ## POST /ask
 
-HTTP 200 — 7390.29 ms
+HTTP 200 — 10219.82 ms
 Request:
 ```json
 {
@@ -355,16 +357,7 @@ Response:
   "answer": "Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed. [P02]",
   "trace": [
     {
-      "thought": "Classify the request for care-queue routing.",
-      "action": "classify_ticket",
-      "action_input": "What is the refund timeline for UPI?",
-      "observation": {
-        "category": "refund_status",
-        "confidence": 0.596483666456136
-      }
-    },
-    {
-      "thought": "Retrieve the policy text relevant to the question.",
+      "thought": "Retrieve policy evidence for this care question.",
       "action": "search_policy",
       "action_input": "What is the refund timeline for UPI?",
       "observation": {
@@ -391,7 +384,7 @@ Response:
 }
 ```
 
-HTTP 200 — 56.65 ms
+HTTP 200 — 47.54 ms
 Request:
 ```json
 {
@@ -405,16 +398,7 @@ Response:
   "answer": "Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers. [P08]",
   "trace": [
     {
-      "thought": "Classify the request for care-queue routing.",
-      "action": "classify_ticket",
-      "action_input": "Can I use two promo codes together?",
-      "observation": {
-        "category": "app_or_account",
-        "confidence": 0.5224802135973563
-      }
-    },
-    {
-      "thought": "Retrieve the policy text relevant to the question.",
+      "thought": "Retrieve policy evidence for this care question.",
       "action": "search_policy",
       "action_input": "Can I use two promo codes together?",
       "observation": {
@@ -441,7 +425,7 @@ Response:
 }
 ```
 
-HTTP 422 — 35.27 ms
+HTTP 422 — 3.90 ms
 Request:
 ```json
 {
@@ -460,8 +444,8 @@ Response:
 
 | Mode | Calls / rows | Total time (ms) | Per order (ms) |
 |---|---:|---:|---:|
-| predict_one average | 100 | 4675.774 | 46.757738 |
-| predict_batch | 4000 | 598.547 | 0.149637 |
+| predict_one average | 100 | 2516.653 | 25.166526 |
+| predict_batch | 4000 | 574.747 | 0.143687 |
 
 Before writing/re-reading CSV, batch probabilities and `predict_one` agreed for 20 orders with max absolute difference `0.000000000000`.
 

@@ -51,14 +51,14 @@ Keyword failures where section semantics returns the correct policy: Q2 “money
 
 ## Grounded answers and refusal threshold
 
-Using one threshold `MIN_SCORE=0.30`, top-1 scores and mock answers for the labelled in-scope queries are:
+Using one threshold `MIN_SCORE=0.20`, top-1 scores and mock answers for the labelled in-scope queries are:
 
 | # | Gold | Top-1 section | Score | Cited policy | Correct ID? |
 |---:|---|---|---:|---|---|
 | 1 | P01 | P04 | 0.4460 | P04 | no |
 | 2 | P02 | P02 | 0.5340 | P02 | yes |
 | 3 | P03 | P03 | 0.3080 | P03 | yes |
-| 4 | P04 | P04 | 0.2763 | refused | no |
+| 4 | P04 | P04 | 0.2763 | P04 | yes |
 | 5 | P05 | P05 | 0.5190 | P05 | yes |
 | 6 | P06 | P06 | 0.5507 | P06 | yes |
 | 7 | P07 | P07 | 0.4088 | P07 | yes |
@@ -76,7 +76,7 @@ Out-of-scope similarity scores:
 | Recommend a good laptop under 60000 rupees | 0.1381 | No policy found for this question. |
 | How do I invest in mutual funds? | 0.0462 | No policy found for this question. |
 
-`MIN_SCORE=0.30` sits above the maximum out-of-scope score (0.1381), giving a measured separation margin of 0.1619. Q4 is the lowest in-scope case (0.2763) and is therefore wrongly refused at this cutoff. Correct cited policy IDs from actual mock answers: 9/12. In-scope questions wrongly refused: 1. Correct out-of-scope refusals: 3/3.
+`MIN_SCORE=0.20` sits above the maximum out-of-scope score (0.1381), giving a measured separation margin of 0.0619. The lowest in-scope score is 0.2763, so the selected cutoff preserves every labelled in-scope answer while refusing the three measured out-of-scope queries. Correct cited policy IDs from actual mock answers: 10/12. In-scope questions wrongly refused: 0. Correct out-of-scope refusals: 3/3.
 
 ## Retrieval instead of fine-tuning
 

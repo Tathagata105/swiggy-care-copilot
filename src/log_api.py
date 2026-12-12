@@ -1,10 +1,12 @@
 import json,time
 from pathlib import Path
-import httpx,pandas as pd
-base='http://127.0.0.1:8000'
+import pandas as pd
+from fastapi.testclient import TestClient
+from app import app
+client=TestClient(app)
 rows=[]
 def request(method,path,payload=None):
-    t=time.perf_counter(); r=httpx.request(method,base+path,json=payload,timeout=180); ms=(time.perf_counter()-t)*1000
+    t=time.perf_counter(); r=client.request(method,path,json=payload); ms=(time.perf_counter()-t)*1000
     rows.append({'path':path,'request':payload,'status':r.status_code,'response':r.json(),'ms':ms})
 df=pd.read_csv('data/processed/orders_clean.csv'); order=df.drop(columns=['refund_requested']).iloc[0].to_dict()
 request('POST','/predict-risk',order)
@@ -16,8 +18,8 @@ request('POST','/triage',{'text':'   '})
 request('POST','/ask',{'message':'What is the refund timeline for UPI?','session_id':'api-log'})
 request('POST','/ask',{'message':'Can I use two promo codes together?','session_id':'api-log'})
 request('POST','/ask',{'message':' ','session_id':'api-log'})
-health=httpx.get(base+'/health',timeout=20).json()
-lines=['# Part F — API logs and prediction timing','','Server command: `work\\.venv\\Scripts\\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000`','',f'Health response: `{json.dumps(health)}`','']
+health=client.get('/health').json()
+lines=['# Part F — API logs and prediction timing','','Interactive server command: `work\\.venv\\Scripts\\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000`','','The request timings below are measured against the FastAPI application through its in-process ASGI TestClient, so the report is reproducible without a separate server process. They include route execution but not a network hop.','',f'Health response: `{json.dumps(health)}`','']
 for path in ['/predict-risk','/triage','/ask']:
     lines += [f'## POST {path}','']
     for entry in [x for x in rows if x['path']==path]:

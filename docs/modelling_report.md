@@ -35,14 +35,14 @@ Always predicting no refund has test accuracy 0.8938 (715/800). Accuracy is misl
 
 | model | test_precision | test_recall | test_F1 | test_ROC_AUC | CV ROC_AUC mean | CV std |
 | --- | --- | --- | --- | --- | --- | --- |
-| logistic | 0.236 | 0.6941 | 0.3522 | 0.7973 | 0.7635 | 0.0306 |
-| forest | 1.0 | 0.1765 | 0.3 | 0.7523 | 0.7394 | 0.0103 |
-| xgb | 0.76 | 0.2235 | 0.3455 | 0.7359 | 0.7408 | 0.0135 |
-| random_forest | 0.3673 | 0.4235 | 0.3934 | 0.7771 | 0.7584 | — |
+| logistic | 0.25 | 0.7059 | 0.3692 | 0.7976 | 0.7634 | 0.0294 |
+| forest | 1.0 | 0.1765 | 0.3 | 0.7412 | 0.7499 | 0.0178 |
+| xgb | 0.7308 | 0.2235 | 0.3423 | 0.7481 | 0.7399 | 0.0161 |
+| random_forest | 0.3434 | 0.4 | 0.3696 | 0.7754 | 0.7618 | — |
 | xgboost | 0.8182 | 0.2118 | 0.3364 | 0.7689 | 0.7624 | — |
 
 
-The training-to-cross-validation ROC AUC gaps for the three untuned models are: logistic 0.7924−0.7635=0.0289; forest 1.0000−0.7394=0.2606; XGBoost 0.9819−0.7408=0.2411. The forest and XGBoost gaps suggest overfitting, especially the forest.
+The training-to-cross-validation ROC AUC gaps for the three untuned models are: logistic 0.7928−0.7634=0.0294; forest 1.0000−0.7499=0.2501; XGBoost 0.9803−0.7399=0.2404. The forest and XGBoost gaps suggest overfitting, especially the forest.
 
 Confusion matrices at the default 0.5 cutoff; rows are actual classes and columns are predicted classes:
 
@@ -50,8 +50,8 @@ Confusion matrices at the default 0.5 cutoff; rows are actual classes and column
 
 | actual | predicted no refund | predicted refund |
 | --- | --- | --- |
-| no refund | 524 | 191 |
-| refund | 26 | 59 |
+| no refund | 535 | 180 |
+| refund | 25 | 60 |
 
 
 **forest**
@@ -66,7 +66,7 @@ Confusion matrices at the default 0.5 cutoff; rows are actual classes and column
 
 | actual | predicted no refund | predicted refund |
 | --- | --- | --- |
-| no refund | 709 | 6 |
+| no refund | 708 | 7 |
 | refund | 66 | 19 |
 
 
@@ -74,8 +74,8 @@ Confusion matrices at the default 0.5 cutoff; rows are actual classes and column
 
 | actual | predicted no refund | predicted refund |
 | --- | --- | --- |
-| no refund | 653 | 62 |
-| refund | 49 | 36 |
+| no refund | 650 | 65 |
+| refund | 51 | 34 |
 
 
 **xgboost**
@@ -88,11 +88,11 @@ Confusion matrices at the default 0.5 cutoff; rows are actual classes and column
 
 ## Hyperparameter search
 
-Both searches optimize ROC AUC, which evaluates ranking across thresholds and is less distorted by the 10.675% positive class rate than accuracy. The grid evaluated 3×3=9 combinations with 5-fold CV; the randomized search evaluated 10 sampled configurations with 5-fold CV.
+Both searches optimize ROC AUC, which evaluates ranking across thresholds and is less distorted by the positive class rate than accuracy. The grid evaluated 3×3=9 combinations with 5-fold CV; the randomized search evaluated 10 sampled configurations with 5-fold CV.
 
-Grid best parameters: `{'max_depth': 8, 'n_estimators': 400}`; CV ROC AUC=0.7584.
+Grid best parameters: `{'max_depth': 8, 'n_estimators': 300}`; CV ROC AUC=0.7618.
 Random search best parameters: `{'subsample': 1.0, 'n_estimators': 250, 'max_depth': 3, 'learning_rate': 0.03}`; CV ROC AUC=0.7624.
-Champion: tuned xgboost because its CV ROC AUC (0.7624) is highest among candidates, not because of its test score.
+Champion: tuned xgboost because its CV ROC AUC (0.7624) is the highest among the two tuned candidates (random forest and XGBoost). Untuned models are reported separately and are not part of this champion selection.
 
 ## Threshold and cost
 
@@ -108,27 +108,27 @@ At each threshold, the cost is INR 15×FP + INR 120×FN. The lowest tested cost 
 
 ## Regularization and feature interpretation
 
-With C=1, L2 has 0 exact zero coefficients; L1 with the `liblinear` solver has 5 exact zero coefficients and removes: `promised_eta_min, cuisine_category_North Indian, payment_mode_Wallet, distance_band_local, segment_1`.
+With C=1, L2 has 0 exact zero coefficients; L1 with the `liblinear` solver has 7 exact zero coefficients and removes: `promised_eta_min, membership_level_code, cuisine_category_North Indian, payment_mode_Wallet, weather_Clear, distance_band_local, segment_1`.
 
-Random forest out-of-bag score: 0.9028. Impurity ranks are useful for candidate explanation, but permutation uses ROC AUC on held-out examples and can reveal noise.
+Random forest out-of-bag score: 0.9022. Impurity ranks are useful for candidate explanation, but permutation uses ROC AUC on held-out examples and can reveal noise.
 
 | feature | impurity_importance | permutation_ROC_AUC_mean |
 | --- | --- | --- |
-| delay_ratio | 0.11906 | 0.03321 |
-| delay_min | 0.1151 | 0.02245 |
-| actual_delivery_min | 0.08729 | 0.0062 |
-| restaurant_rating | 0.06289 | 0.02044 |
-| value_per_item | 0.05414 | -0.00616 |
-| customer_tenure_days | 0.05132 | 0.00368 |
-| avg_order_value_inr | 0.05059 | 0.00171 |
-| order_value_inr | 0.04982 | -0.00372 |
-| delivery_distance_km | 0.04858 | -0.00271 |
-| promised_eta_min | 0.04649 | -0.00324 |
+| delay_ratio | 0.11617 | 0.04444 |
+| delay_min | 0.11277 | 0.02888 |
+| actual_delivery_min | 0.09086 | -5e-05 |
+| restaurant_rating | 0.06069 | 0.02516 |
+| value_per_item | 0.05473 | -0.00141 |
+| customer_tenure_days | 0.05162 | -0.00129 |
+| order_value_inr | 0.05014 | -0.0065 |
+| delivery_distance_km | 0.04858 | -0.01115 |
+| avg_order_value_inr | 0.04776 | -0.00454 |
+| promised_eta_min | 0.04509 | -0.01289 |
 
 
 Delay ratio, absolute delay and actual delivery time make business sense because late orders can create dissatisfaction and refund requests. Several basket/customer fields have near-zero or negative permutation importance, so impurity ranks should not be read as proof that every listed feature carries signal.
 
-Features whose permutation importance is zero or negative do not show reliable test-set ranking signal among these top impurity features: value_per_item, order_value_inr, delivery_distance_km, promised_eta_min.
+Features whose permutation importance is zero or negative do not show reliable test-set ranking signal among these top impurity features: actual_delivery_min, value_per_item, customer_tenure_days, order_value_inr, delivery_distance_km, avg_order_value_inr, promised_eta_min.
 
 ## City-tier fairness at RISK_THRESHOLD
 
@@ -138,4 +138,4 @@ Features whose permutation importance is zero or negative do not show reliable t
 | Metro | 634 | 67 | 0.123 | 0.4478 | 0.3846 |
 | Tier-2 | 166 | 18 | 0.1928 | 0.5 | 0.2812 |
 
-Absolute gaps: predicted-risk share 0.0697; recall 0.0522; precision 0.1034. I consider the 6.97-point predicted-risk gap and 5.22-point recall gap worth investigating, and the 10.34-point precision gap unacceptable for unattended action. These estimates remain indicative because Tier-2 has only 18 positive test orders. A concrete mitigation is to collect more adjudicated cases and check calibration and error rates by group; a human must review high-risk orders and any refund denial.
+Absolute gaps: predicted-risk share 0.0697; recall 0.0522; precision 0.1034. These estimates remain indicative because Tier-2 has only 18 positive test orders. A concrete mitigation is to collect more adjudicated cases and check calibration and error rates by group; a human must review high-risk orders and any refund denial.

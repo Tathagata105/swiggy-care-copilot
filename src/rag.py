@@ -7,7 +7,13 @@ from sentence_transformers import SentenceTransformer
 
 MODEL_NAME="sentence-transformers/all-MiniLM-L6-v2"
 @lru_cache(maxsize=1)
-def get_embedder(): return SentenceTransformer(MODEL_NAME)
+def get_embedder():
+    # Prefer a complete local snapshot so cached users can work offline. If it
+    # is not present, fall back to the normal first-run download behaviour.
+    try:
+        return SentenceTransformer(MODEL_NAME,local_files_only=True)
+    except Exception:
+        return SentenceTransformer(MODEL_NAME)
 def section_chunks(text):
     blocks=re.split(r"(?=^## P\d{2})",text,flags=re.M); return [{"id":re.search(r"P\d{2}",b).group(),"text":b.strip()} for b in blocks if re.search(r"P\d{2}",b)]
 def fixed_chunks(text,size=200): return [{"id":f"fixed-{i//size:03d}","text":text[i:i+size]} for i in range(0,len(text),size)]

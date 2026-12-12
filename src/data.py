@@ -20,7 +20,7 @@ def clean_orders(df):
     out["restaurant_rating"] = out["restaurant_rating"].fillna(out["restaurant_rating"].median())
     out["customer_age"] = out["customer_age"].fillna(out["customer_age"].median())
     q1, q3 = out.order_value_inr.quantile([.25, .75]); iqr = q3-q1
-    out["is_high_value_order"] = (out.order_value_inr < q1-1.5*iqr) | (out.order_value_inr > q3+1.5*iqr)
+    out["is_high_value_order"] = ((out.order_value_inr < q1-1.5*iqr) | (out.order_value_inr > q3+1.5*iqr)).astype("int8")
     return out
 
 def save_clean_orders(raw="data/raw/orders.csv", dest="data/processed/orders_clean.csv"):

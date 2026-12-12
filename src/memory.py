@@ -4,17 +4,18 @@ class Memory:
     def __init__(self): self.buffer=[]; self.key_facts={}; self.vector_memory=[]; self._embedder=None
     def _get_embedder(self):
         if self._embedder is None:
-            from sentence_transformers import SentenceTransformer
-            from .rag import MODEL_NAME
-            self._embedder=SentenceTransformer(MODEL_NAME)
+            from .rag import get_embedder
+            self._embedder=get_embedder()
         return self._embedder
     def add(self,role,text,embedder=None):
         self.buffer.append({"role":role,"text":text})
         if role=="user":
             import re
-            m=re.search(r"(?:i am|my name is)\s+([A-Z][a-z]+)",text,re.I)
+            # Keep the phrase case-insensitive but require a proper-name token;
+            # this avoids treating "I am late" as a name.
+            m=re.search(r"(?i:\b(?:i am|my name is))\s+([A-Z][a-z]{1,29})\b",text)
             if m:self.key_facts["name"]=m.group(1)
-            m=re.search(r"from\s+([A-Z][a-z]+)",text,re.I)
+            m=re.search(r"(?i:\bfrom)\s+([A-Z][a-z]{1,29})\b",text)
             if m:self.key_facts["city"]=m.group(1)
             m=re.search(r"ORD\d{6}",text,re.I)
             if m:self.key_facts["order_id"]=m.group().upper()

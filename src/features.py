@@ -4,10 +4,20 @@ from pathlib import Path
 
 def build_features(df):
     x = df.copy()
-    dt = pd.to_datetime(x.order_date, errors="raise")
+    dates = x.order_date
+    if pd.api.types.is_datetime64_any_dtype(dates):
+        dt = dates
+    else:
+        date_text = dates.astype(str)
+        dt = pd.to_datetime(date_text, format="%Y-%m-%d", errors="coerce")
+        other_format = dt.isna()
+        if other_format.any():
+            dt.loc[other_format] = pd.to_datetime(
+                date_text.loc[other_format], format="%d-%m-%Y", errors="raise"
+            )
     x["order_month"] = dt.dt.month
     x["order_dayofweek"] = dt.dt.dayofweek
-    x["is_weekend"] = dt.dt.dayofweek.ge(5)
+    x["is_weekend"] = dt.dt.dayofweek.ge(5).astype("int8")
     x["delay_min"] = x.actual_delivery_min - x.promised_eta_min
     x["delay_ratio"] = x.delay_min / x.promised_eta_min.replace(0, 1)
     x["value_per_item"] = x.order_value_inr / x.items_count

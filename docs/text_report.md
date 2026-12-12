@@ -18,7 +18,7 @@ Vocabulary size: **170**. Bag-of-Words shape `(900, 170)`, zero cells `96.125%`.
 
 ## Manual TF–IDF worked example
 
-Ticket index 2, term `card`: TF = count/length = 1/7 = 0.142857; document frequency = 26/900; IDF = ln(900/26) = 3.544298; TF–IDF = 0.142857 × 3.544298 = 0.506328. Top five terms under the document's normalized vector: `[('pend', 0.5063283179004041), ('card', 0.5063283179004041), ('say', 0.5063283179004041), ('charg', 0.42482190954788795), ('app', 0.34938370523353124)]`.
+Ticket index 2, term `card`: TF = count/length = 1/7 = 0.142857; document frequency = 26/900; IDF = ln(900/26) = 3.544298; TF–IDF = 0.142857 × 3.544298 = 0.506328. Top five terms by the manual unnormalised `tfidf_manual` score: `[('card', 0.5063283179004041), ('pend', 0.5063283179004041), ('say', 0.5063283179004041), ('charg', 0.42482190954788795), ('app', 0.34938370523353124)]`.
 
 ## Ticket class balance
 
@@ -108,13 +108,13 @@ At least five distinct held-out errors:
 
 | classifier | ticket_text | true_category | predicted_category | likely_cause |
 | --- | --- | --- | --- | --- |
-| TF-IDF | Cancelled my order last week and the money has not returned, also they packed the wrong item and forgot the extra side, this is urgent!!! | refund_status | wrong_or_missing_item | distracting second complaint or mixed-category phrase |
-| TF-IDF | refund shows processed but I have not received it in my bank, also transaction declined error but balance reduced, thanks | refund_status | payment_failure | distracting second complaint or mixed-category phrase |
-| TF-IDF | cancelled my order last week and the money has not returned, also the app crashes every time I open the cart, thanks order #ORD000755 @support #worstservice | refund_status | app_or_account | distracting second complaint or mixed-category phrase |
-| TF-IDF | MY COLD COFFEE WAS NOT IN THE PACKAGE AT ALL, ALSO THE DELIVERY PARTNER IS TAKING FOREVER AND THE TRACKER IS STUCK order #ORD000288 @support #worstservice | wrong_or_missing_item | late_delivery | distracting second complaint or mixed-category phrase |
-| TF-IDF | FOUND A HAIR IN MY BUTTER NAAN, THIS IS UNHYGIENIC, ALSO THE APP CRASHES EVERY TIME I OPEN THE CART | food_quality | app_or_account | distracting second complaint or mixed-category phrase |
-| TF-IDF | the delivery partner is taking forever and the tracker is stuck, also the promo code field does not load and the screen goes blank | late_delivery | app_or_account | distracting second complaint or mixed-category phrase |
-| TF-IDF | kyc verification is stuck and I cannot continue, also the delivery partner is taking forever and the tracker is stuck | app_or_account | late_delivery | distracting second complaint or mixed-category phrase |
-| TF-IDF | the masala dosa was spilled everywhere and the packing was leaking, also the item I paid for is missing in the delivery order #ORD001101 | food_quality | wrong_or_missing_item | distracting second complaint or mixed-category phrase |
+| MiniLM MLP | Cancelled my order last week and the money has not returned, also they packed the wrong item and forgot the extra side, this is urgent!!! | refund_status | wrong_or_missing_item | The message combines multiple requests (cancel, order, week, money), so the secondary concern can pull the prediction toward wrong_or_missing_item. |
+| MiniLM MLP | the masala dosa I paid for is missing in the delivery, also I was promised a refund but nothing has come back to my account | wrong_or_missing_item | refund_status | The message combines multiple requests (masala, dosa, paid, miss), so the secondary concern can pull the prediction toward refund_status. |
+| MiniLM MLP | cancelled my order last week and the money has not returned, also the app crashes every time I open the cart, thanks order #ORD000755 @support #worstservice | refund_status | app_or_account | The message combines multiple requests (cancel, order, week, money), so the secondary concern can pull the prediction toward app_or_account. |
+| MiniLM MLP | The food was cold and tasted stale when it arrived, also i was promised a refund but nothing has come back to my account, this is urgent!!! | food_quality | refund_status | The message combines multiple requests (food, cold, tast, stale), so the secondary concern can pull the prediction toward refund_status. |
+| MiniLM MLP | unable to update my delivery address in the application, also the wallet payment did not go through yet money is gone order #ORD001761 | app_or_account | payment_failure | The message combines multiple requests (unabl, updat, deliveri, address), so the secondary concern can pull the prediction toward payment_failure. |
+| TF-IDF | refund shows processed but I have not received it in my bank, also transaction declined error but balance reduced, thanks | refund_status | payment_failure | The message combines multiple requests (refund, show, process, receiv), so the secondary concern can pull the prediction toward payment_failure. |
+| TF-IDF | MY COLD COFFEE WAS NOT IN THE PACKAGE AT ALL, ALSO THE DELIVERY PARTNER IS TAKING FOREVER AND THE TRACKER IS STUCK order #ORD000288 @support #worstservice | wrong_or_missing_item | late_delivery | The message combines multiple requests (cold, coffe, packag, deliveri), so the secondary concern can pull the prediction toward late_delivery. |
+| TF-IDF | FOUND A HAIR IN MY BUTTER NAAN, THIS IS UNHYGIENIC, ALSO THE APP CRASHES EVERY TIME I OPEN THE CART | food_quality | app_or_account | The message combines multiple requests (hair, butter, naan, unhygien), so the secondary concern can pull the prediction toward app_or_account. |
 
 Choose TF-IDF logistic regression for routing because it clears the required 0.85 macro-F1, is much smaller to serve, and is easier to explain. The MLP is retained as a semantic comparison; its score is strong but has a heavier model dependency.

@@ -18,13 +18,20 @@ losses,mlp_report,mlp_cm,y_encoded,mlp_pred=train_embedding_mlp()
 classes=sorted(df.category.unique()); enc=LabelEncoder().fit(classes); inv=enc.inverse_transform(y_encoded); invpred=enc.inverse_transform(mlp_pred)
 ixte=train_test_split(np.arange(len(df)),test_size=.2,random_state=42,stratify=df.category)[1]
 errors=[]
-for i,real,guess in zip(xte.index,yte,pred):
-    if real!=guess: errors.append((i,real,guess,'TF-IDF'))
 for i,real,guess in zip(ixte,inv,invpred):
-    if real!=guess and all(e[0]!=i for e in errors): errors.append((i,real,guess,'MiniLM MLP'))
+    if real!=guess: errors.append((i,real,guess,'MiniLM MLP'))
+for i,real,guess in zip(xte.index,yte,pred):
+    if real!=guess and all(e[0]!=i for e in errors): errors.append((i,real,guess,'TF-IDF'))
 reasons=[]
 for i,a,b,which in errors[:8]:
-    text=df.loc[i,'ticket_text']; why='distracting second complaint or mixed-category phrase' if 'also ' in text.lower() else 'overlapping care vocabulary or a short ambiguous description'
+    text=df.loc[i,'ticket_text']
+    cues=[w for w in preprocess(text) if len(w)>3][:4]
+    if 'also ' in text.lower():
+        why=f"The message combines multiple requests ({', '.join(cues) or 'two issues'}), so the secondary concern can pull the prediction toward {b}."
+    elif cues:
+        why=f"The wording emphasizes `{', '.join(cues)}`; these cues resemble {b}, while the annotated intent is {a}."
+    else:
+        why=f"This short message gives little distinguishing context for {a} and can be read as {b}."
     reasons.append({'classifier':which,'ticket_text':text,'true_category':a,'predicted_category':b,'likely_cause':why})
 sample=2; terms=docs[sample].split(); term='refund' if 'refund' in terms else next((w for w in terms if w), 'help'); count=terms.count(term); docfreq=sum(term in set(x.split()) for x in docs); tf=count/max(1,len(terms)); idf=np.log(len(docs)/max(1,docfreq));
 manual_scores={w:tfidf_manual(corpus,sample,w) for w in set(terms)}; pairs=sorted(manual_scores.items(),key=lambda q:q[1],reverse=True)[:5]
@@ -35,7 +42,7 @@ result+='\nPorter stemming keeps short routing features: `waiting→wait`, `upda
 result+='## Sparse text matrices\n\n'
 result+=f"Vocabulary size: **{len(bow.vocabulary_)}**. Bag-of-Words shape `{bx.shape}`, zero cells `{100*(1-bx.nnz/(bx.shape[0]*bx.shape[1])):.3f}%`. TF-IDF shape `{tx.shape}`, zero cells `{100*(1-tx.nnz/(tx.shape[0]*tx.shape[1])):.3f}%`.\n\n"
 result+='## Manual TF–IDF worked example\n\n'
-result+=f"Ticket index {sample}, term `{term}`: TF = count/length = {count}/{len(terms)} = {tf:.6f}; document frequency = {docfreq}/{len(docs)}; IDF = ln({len(docs)}/{docfreq}) = {idf:.6f}; TF–IDF = {tf:.6f} × {idf:.6f} = {tfidf_manual(corpus,sample,term):.6f}. Top five terms under the document's normalized vector: `{pairs}`.\n\n"
+result+=f"Ticket index {sample}, term `{term}`: TF = count/length = {count}/{len(terms)} = {tf:.6f}; document frequency = {docfreq}/{len(docs)}; IDF = ln({len(docs)}/{docfreq}) = {idf:.6f}; TF–IDF = {tf:.6f} × {idf:.6f} = {tfidf_manual(corpus,sample,term):.6f}. Top five terms by the manual unnormalised `tfidf_manual` score: `{pairs}`.\n\n"
 result+='## Ticket class balance\n\n'+table(df.category.value_counts().rename_axis('category').reset_index(name='tickets'))+'\n'
 result+='## TF-IDF logistic regression\n\nMacro-F1: **{:.4f}**.\n\n'.format(rep['macro avg']['f1-score'])
 result+=table(pd.DataFrame([{m:round(rep[k][m],4) for m in ['precision','recall','f1-score']}|{'category':k} for k in classes])[['category','precision','recall','f1-score']])+'\n'

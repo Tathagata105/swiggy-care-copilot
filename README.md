@@ -38,13 +38,13 @@ python -m src.build_rag_report
 python -m src.run_agent_report
 ```
 
-For Part F, start the local API in one PowerShell window:
+To generate Part F request logs and timing measurements, run the app in-process:
 
 ```powershell
-uvicorn app:app --reload --host 127.0.0.1 --port 8000
+python -m src.log_api
 ```
 
-In a second window, from the same repository and activated environment, run `python -m src.log_api` to make the logged requests and record timings. The API is local only: open `http://127.0.0.1:8000/docs` after starting uvicorn.
+The report uses FastAPI's in-process ASGI TestClient, so it does not need a running server and its timings exclude a network hop. To explore the interactive API, start it separately with `uvicorn app:app --reload --host 127.0.0.1 --port 8000`, then open `http://127.0.0.1:8000/docs`.
 
 ## Repository layout
 
@@ -66,14 +66,14 @@ The committed generator run used Python 3.12.16, NumPy 2.1.3 and pandas 2.2.3 (s
 
 | Component | Result |
 |---|---|
-| Part B tuned XGBoost champion | Test ROC AUC 0.7689; F1 0.3364 at 0.50; cost-selected threshold 0.20 gives F1 0.4000 |
+| Part B tuned XGBoost (champion among the two tuned candidates) | Test ROC AUC 0.7689; F1 0.3364 at 0.50; cost-selected threshold 0.20 gives F1 0.4000 |
 | Part C TF-IDF logistic macro-F1 | 0.9500 |
 | Part C MiniLM MLP macro-F1 | 0.9722 |
 | Part D section retrieval | hit@1 10/12; hit@3 11/12 |
 
 ## Model card
 
-**Intended use:** prioritise care review, route tickets and retrieve policy text for a human or customer-care agent. **Data:** entirely synthetic generated orders, tickets and handbook text; it contains no real customer records. **Metrics:** tuned XGBoost test ROC AUC 0.7689 and F1 0.3364 at 0.50; TF-IDF macro-F1 0.9500; MiniLM MLP macro-F1 0.9722; section retrieval hit@1 10/12 and hit@3 11/12. **Fairness:** at threshold 0.20, Metro/Tier-2 predicted-risk shares are 12.30%/19.28%, recalls 44.78%/50.00%, and precisions 38.46%/28.12%; Tier-2 has only 18 positive test examples, so these gaps are indicative. **Limitations:** synthetic patterns, potential target leakage if order outcomes are used carelessly, embedding model dependence, and the deterministic mock responder's inability to reason beyond its first context chunk. **Human oversight:** a human must review high-risk orders and any proposed refund denial; the score prioritises a queue and does not decide refunds automatically.
+**Intended use:** prioritise care review, route tickets and retrieve policy text for a human or customer-care agent. **Data:** entirely synthetic generated orders, tickets and handbook text; it contains no real customer records. **Metrics:** tuned XGBoost test ROC AUC 0.7689 and F1 0.3364 at 0.50; the untuned logistic baseline test ROC AUC is 0.7976 and is reported separately because the champion selection compares the two tuned candidates by cross-validation ROC AUC; TF-IDF macro-F1 0.9500; MiniLM MLP macro-F1 0.9722; section retrieval hit@1 10/12 and hit@3 11/12. **Fairness:** at threshold 0.20, Metro/Tier-2 predicted-risk shares are 12.30%/19.28%, recalls 44.78%/50.00%, and precisions 38.46%/28.12%; Tier-2 has only 18 positive test examples, so these gaps are indicative. **Limitations:** synthetic patterns, potential target leakage if order outcomes are used carelessly, embedding model dependence, and the deterministic mock responder's inability to reason beyond its first context chunk. **Human oversight:** a human must review high-risk orders and any proposed refund denial; the score prioritises a queue and does not decide refunds automatically.
 
 ## Monitoring and retraining
 

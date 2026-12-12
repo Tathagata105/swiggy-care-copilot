@@ -4,7 +4,7 @@ from pathlib import Path
 df=pd.read_csv('data/raw/orders.csv')
 clean=pd.read_csv('data/processed/orders_clean.csv')
 cols=['order_value_inr','delivery_distance_km','actual_delivery_min','restaurant_rating']
-summary=df[cols].describe().loc[['min','25%','50%','75%','max']].T
+summary=clean[cols].describe().loc[['min','25%','50%','75%','max']].T
 def md(df):
     x=df.copy().reset_index(); x=x.rename(columns={x.columns[0]:"field"})
     headers=list(map(str,x.columns)); out='| '+' | '.join(headers)+' |\n| '+' | '.join(['---']*len(headers))+' |\n'
@@ -20,16 +20,17 @@ audit+='Distance bins use edges `(-∞, 2, 5, 8, +∞)` km and labels near, loca
 audit+=f"Clean table: **{clean.shape}**, missing cells **{clean.isna().sum().sum()}**, unique order IDs **{clean.order_id.nunique()}**. Feature table: **{pd.read_csv('data/processed/orders_features.csv').shape}**.\n"
 Path('docs/data_audit.md').write_text(audit,encoding='utf-8')
 eda='# Part A — exploratory findings\n\n'
+eda+='EDA calculations use the deduplicated, imputed 4,000-row `orders_clean.csv` table, so repeated raw source rows do not inflate group counts or refund totals.\n\n'
 eda+='## Five-number summaries\n\n'+md(summary.round(3))+'\n\n'
 rows=[]
 for c in cols:
- q1,q3=df[c].quantile([.25,.75]); iqr=q3-q1; lo=q1-1.5*iqr; hi=q3+1.5*iqr; rows.append({'column':c,'lower_fence':lo,'upper_fence':hi,'outlier_count':int(((df[c]<lo)|(df[c]>hi)).sum())})
+ q1,q3=clean[c].quantile([.25,.75]); iqr=q3-q1; lo=q1-1.5*iqr; hi=q3+1.5*iqr; rows.append({'column':c,'lower_fence':lo,'upper_fence':hi,'outlier_count':int(((clean[c]<lo)|(clean[c]>hi)).sum())})
 eda+='## 1.5×IQR outlier counts\n\n'+md(pd.DataFrame(rows).round(3))+'\n\n'
-corr=df.select_dtypes('number').corr()['refund_requested'].drop('refund_requested').to_frame('correlation').assign(abs_corr=lambda x:x.correlation.abs()).sort_values('abs_corr',ascending=False)
+corr=clean.select_dtypes('number').corr()['refund_requested'].drop('refund_requested').to_frame('correlation').assign(abs_corr=lambda x:x.correlation.abs()).sort_values('abs_corr',ascending=False)
 eda+='## Numeric correlations with refund_requested\n\n'+md(corr.round(4))+'\n\n'
 eda+='## Refund rate by group\n\n'
 for c in ['city_tier','payment_mode','weather']:
- t=df.groupby(c,observed=True).refund_requested.agg(['count','sum','mean']).rename(columns={'sum':'refunds','mean':'refund_rate'}); t.refund_rate*=100
+ t=clean.groupby(c,observed=True).refund_requested.agg(['count','sum','mean']).rename(columns={'sum':'refunds','mean':'refund_rate'}); t.refund_rate*=100
  eda+=f'### {c}\n\n'+md(t.round(3))+'\n\n'
 eda+='The most skewed of the four columns is `order_value_inr`, because the generator deliberately injects eight very large order values and the right tail is long.\n'
 Path('docs/eda_findings.md').write_text(eda,encoding='utf-8')

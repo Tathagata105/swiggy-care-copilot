@@ -1,5 +1,6 @@
 """Ticket text cleaning, TF-IDF classifier and routing interface."""
 import re, joblib
+from functools import lru_cache
 from pathlib import Path
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from nltk.stem import PorterStemmer
@@ -20,8 +21,12 @@ def tfidf_manual(corpus,doc_index,term):
     docs=[preprocess(t) for t in corpus]; tokens=docs[doc_index]; tf=tokens.count(term)/max(1,len(tokens)); df=sum(term in set(d) for d in docs)
     import math
     return tf*math.log(len(docs)/max(1,df))
+@lru_cache(maxsize=1)
+def _load_ticket_model():
+    return joblib.load("models/ticket_tfidf_v1.pkl")
+
 def classify_ticket(text):
-    model=joblib.load("models/ticket_tfidf_v1.pkl"); probs=model.predict_proba([" ".join(preprocess(text))])[0]; i=probs.argmax()
+    model=_load_ticket_model(); probs=model.predict_proba([" ".join(preprocess(text))])[0]; i=probs.argmax()
     return str(model.classes_[i]),float(probs[i])
 
 def fit_tfidf_classifier(path="data/raw/tickets.csv"):
@@ -34,13 +39,13 @@ def fit_tfidf_classifier(path="data/raw/tickets.csv"):
 def train_embedding_mlp(path="data/raw/tickets.csv",epochs=100):
     import numpy as np, torch
     from torch import nn
-    from sentence_transformers import SentenceTransformer
     from sklearn.preprocessing import LabelEncoder
     from sklearn.metrics import classification_report,confusion_matrix
     from sklearn.model_selection import train_test_split
     from pathlib import Path
     torch.manual_seed(42); np.random.seed(42)
-    df=pd.read_csv(path); encoder=SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    from .rag import get_embedder
+    df=pd.read_csv(path); encoder=get_embedder()
     texts=df.ticket_text.map(lambda t:" ".join(clean_text(t))).tolist()
     vectors=encoder.encode(texts,show_progress_bar=True); assert vectors.shape[1]==384
     labels=LabelEncoder().fit_transform(df.category); ixtr,ixte=train_test_split(np.arange(len(labels)),test_size=.2,random_state=42,stratify=labels)
