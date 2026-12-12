@@ -1,21 +1,21 @@
 # Part A — data audit and cleaning
 
-Python 3.12.16; NumPy 2.3.5; pandas 3.0.1. Raw shape: **(4080, 21)**. Exact duplicate rows: **80**.
+Python 3.12.16; NumPy 2.1.3; pandas 2.2.3. Raw shape: **(4080, 21)**. Exact duplicate rows: **80**. Unique-order refunds: **427/4000 (10.675%)**.
 
 ## Column types and missing values
 
 | Column | dtype | missing |
 |---|---|---:|
-| order_id | str | 0 |
-| customer_id | str | 0 |
-| order_date | str | 0 |
+| order_id | object | 0 |
+| customer_id | object | 0 |
+| order_date | object | 0 |
 | order_hour | int64 | 0 |
-| city | str | 0 |
-| city_tier | str | 0 |
-| cuisine_category | str | 0 |
-| membership_level | str | 0 |
-| payment_mode | str | 0 |
-| weather | str | 0 |
+| city | object | 0 |
+| city_tier | object | 0 |
+| cuisine_category | object | 0 |
+| membership_level | object | 0 |
+| payment_mode | object | 0 |
+| weather | object | 0 |
 | items_count | int64 | 0 |
 | order_value_inr | int64 | 0 |
 | delivery_distance_km | float64 | 0 |
