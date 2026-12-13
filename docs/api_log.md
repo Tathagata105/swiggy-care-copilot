@@ -8,7 +8,7 @@ Health response: `{"status": "ok", "model_version": "v2"}`
 
 ## POST /predict-risk
 
-HTTP 200 — 311.78 ms
+HTTP 200 — 337.65 ms
 Request:
 ```json
 {
@@ -45,7 +45,7 @@ Response:
 }
 ```
 
-HTTP 200 — 33.85 ms
+HTTP 200 — 36.98 ms
 Request:
 ```json
 {
@@ -82,7 +82,7 @@ Response:
 }
 ```
 
-HTTP 422 — 4.02 ms
+HTTP 422 — 4.17 ms
 Request:
 ```json
 {
@@ -297,7 +297,7 @@ Response:
 
 ## POST /triage
 
-HTTP 200 — 9.35 ms
+HTTP 200 — 15.31 ms
 Request:
 ```json
 {
@@ -312,7 +312,7 @@ Response:
 }
 ```
 
-HTTP 200 — 5.02 ms
+HTTP 200 — 4.96 ms
 Request:
 ```json
 {
@@ -327,7 +327,7 @@ Response:
 }
 ```
 
-HTTP 422 — 4.33 ms
+HTTP 422 — 4.23 ms
 Request:
 ```json
 {
@@ -343,7 +343,7 @@ Response:
 
 ## POST /ask
 
-HTTP 200 — 10219.82 ms
+HTTP 200 — 14414.99 ms
 Request:
 ```json
 {
@@ -384,7 +384,7 @@ Response:
 }
 ```
 
-HTTP 200 — 47.54 ms
+HTTP 200 — 47.55 ms
 Request:
 ```json
 {
@@ -425,7 +425,7 @@ Response:
 }
 ```
 
-HTTP 422 — 3.90 ms
+HTTP 422 — 3.94 ms
 Request:
 ```json
 {
@@ -444,9 +444,10 @@ Response:
 
 | Mode | Calls / rows | Total time (ms) | Per order (ms) |
 |---|---:|---:|---:|
-| predict_one average | 100 | 2516.653 | 25.166526 |
-| predict_batch | 4000 | 574.747 | 0.143687 |
+| predict_one average | 100 | 2502.186 | 25.021863 |
+| predict_batch | 4000 | 574.327 | 0.143582 |
 
 Before writing/re-reading CSV, batch probabilities and `predict_one` agreed for 20 orders with max absolute difference `0.000000000000`.
 
 Use `predict_one` for a live care interaction that needs an immediate score. Use `predict_batch` for a scheduled proactive-review list over all orders. Batch mode reads and transforms one file and scores it in one call, which is suited to periodic ranking work.
+
