@@ -1,1 +1,2 @@
-data/raw/* -text
+data/raw/* text eol=lf
+
