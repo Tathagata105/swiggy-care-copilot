@@ -38,6 +38,8 @@ python -m src.build_rag_report
 python -m src.run_agent_report
 ```
 
+On Windows, the unchanged generator writes CRLF line endings. Use `git add --renormalize data/raw` to keep Git's stored copy normalized; for a byte-for-byte comparison of generated files, run the generator on Linux/WSL.
+
 To generate Part F request logs and timing measurements, run the app in-process:
 
 ```powershell
