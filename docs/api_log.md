@@ -450,4 +450,3 @@ Response:
 Before writing/re-reading CSV, batch probabilities and `predict_one` agreed for 20 orders with max absolute difference `0.000000000000`.
 
 Use `predict_one` for a live care interaction that needs an immediate score. Use `predict_batch` for a scheduled proactive-review list over all orders. Batch mode reads and transforms one file and scores it in one call, which is suited to periodic ranking work.
-

@@ -1,6 +1,7 @@
 """Generate the synthetic Swiggy-style care dataset. Run:  python src/generate_data.py
 Writes data/raw/orders.csv, data/raw/tickets.csv, data/raw/policies.md (seed fixed)."""
 import os
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
@@ -78,7 +79,9 @@ cols = ["order_id", "customer_id", "order_date", "order_hour", "city", "city_tie
 o = o[cols]
 dups = o.sample(80, random_state=SEED)                                       # 80 exact duplicate rows
 o = pd.concat([o, dups]).sample(frac=1, random_state=SEED).reset_index(drop=True)
-o.to_csv(os.path.join(OUT, "orders.csv"), index=False)
+Path(os.path.join(OUT, "orders.csv")).write_bytes(
+    o.to_csv(index=False, lineterminator="\n").encode("utf-8")
+)
 
 # ------------------------------------------------------------------ tickets
 CATS = {
@@ -169,7 +172,9 @@ for c in cat_names:
         tid += 1
 tk = pd.DataFrame(rows, columns=["ticket_id", "order_id", "ticket_text", "category"])
 tk = tk.sample(frac=1, random_state=SEED).reset_index(drop=True)
-tk.to_csv(os.path.join(OUT, "tickets.csv"), index=False)
+Path(os.path.join(OUT, "tickets.csv")).write_bytes(
+    tk.to_csv(index=False, lineterminator="\n").encode("utf-8")
+)
 
 # ----------------------------------------------------------------- policies
 POLICIES = """# Care Policy Handbook
@@ -210,6 +215,5 @@ Gold members get free delivery on orders above 199 INR and priority handling of 
 ## P12 - Escalation
 A ticket that stays unresolved for 48 hours is escalated to a senior care executive, who must respond within 24 hours. Orders flagged as high refund risk are reviewed by a human before any automatic rejection.
 """
-with open(os.path.join(OUT, "policies.md"), "w", encoding="utf-8") as f:
-    f.write(POLICIES)
+Path(os.path.join(OUT, "policies.md")).write_bytes(POLICIES.encode("utf-8"))
 print("orders", o.shape, "tickets", tk.shape)
