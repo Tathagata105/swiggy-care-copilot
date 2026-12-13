@@ -36,6 +36,7 @@ lines = [
     "| Rule | Behaviour |",
     "|---|---|",
     "| Empty / whitespace-only message | Polite request for a message; no tool |",
+    "| Perception | Classify every non-empty message before action selection; classification is not a tool call |",
     "| Malformed order ID | Refuse before lookup; no tool |",
     "| Well-formed unknown order | One `get_order_details` call, then polite refusal |",
     "| Any well-formed order ID | Call `get_order_details`, then `check_delay_compensation`, regardless of ticket category |",
@@ -80,7 +81,7 @@ scenarios = [
     (4, "ORD000001 was a bit late", 29, 0),
     (5, "ORD000002 was fine, just checking the status", 8, 0),
     (6, "ORD999999 never reached me", None, None),
-    (7, "Where is ord000047?", 58, 50),
+    (7, "Where is ORD00026?", None, None),
 ]
 lines += [
     "## Scenario checks",
@@ -98,6 +99,8 @@ for number, message, expected_delay, expected_amount in scenarios:
     policy = comp.get("policy_id") if comp else None
     if number == 6:
         matches = actions == ["get_order_details"] and "could not find" in result["answer"].lower()
+    elif number == 7:
+        matches = not actions and "valid six-digit order id" in result["answer"].lower()
     else:
         matches = (
             actions[:2] == ["get_order_details", "check_delay_compensation"]

@@ -93,8 +93,13 @@ def run_agent(message, session=None):
             remembered_order = True
 
     recalled = session.recall(text, k=2) if session.vector_memory else []
+    # Require a recall cue or an explicit fact question. Phrases such as "my
+    # order has not arrived" stay ordinary care requests and go through search.
     memory_request = bool(re.search(
-        r"\b(?:remember|remind|earlier|before|previous|last time|my name|my order|my city)\b",
+        r"\b(?:remember|remind|recall|earlier|previous|last time)\b|"
+        r"\bwhat did i (?:ask|say|tell|mention)\b|"
+        r"\b(?:what|who) (?:is|was) my (?:name|city|order)\b|"
+        r"\bwhich order (?:did i|i)\b|\bwho am i\b",
         query,
     ))
     history_text = (

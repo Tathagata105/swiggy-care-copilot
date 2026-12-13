@@ -11,6 +11,7 @@ Each trace entry contains `thought`, `action`, `action_input` and `observation`.
 | Rule | Behaviour |
 |---|---|
 | Empty / whitespace-only message | Polite request for a message; no tool |
+| Perception | Classify every non-empty message before action selection; classification is not a tool call |
 | Malformed order ID | Refuse before lookup; no tool |
 | Well-formed unknown order | One `get_order_details` call, then polite refusal |
 | Any well-formed order ID | Call `get_order_details`, then `check_delay_compensation`, regardless of ticket category |
@@ -466,7 +467,7 @@ Each trace entry contains `thought`, `action`, `action_input` and `observation`.
 | 4 | ORD000001 was a bit late | get_order_details, check_delay_compensation, predict_refund_risk | 29 | INR 0 | P01 | yes |
 | 5 | ORD000002 was fine, just checking the status | get_order_details, check_delay_compensation, predict_refund_risk | 8 | INR 0 | P01 | yes |
 | 6 | ORD999999 never reached me | get_order_details | — | — | — | yes |
-| 7 | Where is ord000047? | get_order_details, check_delay_compensation, predict_refund_risk | 58 | INR 50 | P01 | yes |
+| 7 | Where is ORD00026? | none | — | — | — | yes |
 | 8 | How long does a card refund take? | search_policy | — | — | P02 | yes |
 
 ## Invalid input checks
